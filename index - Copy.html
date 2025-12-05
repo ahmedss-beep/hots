@@ -1,0 +1,2863 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>سباق السيارات</title>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      overflow: hidden;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    
+    html, body {
+      height: 100%;
+    }
+    
+    .game-wrapper {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      background: linear-gradient(180deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      transition: background 2s ease;
+    }
+    
+    .game-wrapper.day {
+      background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 50%, #87CEEB 100%);
+    }
+    
+    .game-wrapper.sunset {
+      background: linear-gradient(180deg, #FF6B6B 0%, #FFA07A 30%, #FFD700 60%, #FF8C00 100%);
+    }
+    
+    .game-wrapper.night {
+      background: linear-gradient(180deg, #0a0e27 0%, #1a1a2e 50%, #16213e 100%);
+    }
+    
+    .game-wrapper.rain {
+      background: linear-gradient(180deg, #4a5568 0%, #2d3748 50%, #1a202c 100%);
+    }
+    
+    .game-wrapper.snow {
+      background: linear-gradient(180deg, #b8c6db 0%, #f5f7fa 50%, #c9d6df 100%);
+    }
+    
+    .stars {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      transition: opacity 1s ease;
+    }
+    
+    .star {
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+      animation: twinkle 3s infinite;
+    }
+    
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+    
+    @keyframes shake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      10% { transform: translate(-10px, -5px) rotate(-2deg); }
+      20% { transform: translate(10px, 5px) rotate(2deg); }
+      30% { transform: translate(-10px, 5px) rotate(-1deg); }
+      40% { transform: translate(10px, -5px) rotate(1deg); }
+      50% { transform: translate(-5px, -10px) rotate(-2deg); }
+      60% { transform: translate(5px, 10px) rotate(2deg); }
+      70% { transform: translate(-5px, 5px) rotate(-1deg); }
+      80% { transform: translate(5px, -5px) rotate(1deg); }
+      90% { transform: translate(-3px, 3px) rotate(-1deg); }
+    }
+    
+    @keyframes explosion {
+      0% { transform: scale(0); opacity: 1; }
+      50% { transform: scale(1.5); opacity: 0.8; }
+      100% { transform: scale(3); opacity: 0; }
+    }
+    
+    @keyframes redFlash {
+      0%, 100% { background: transparent; }
+      50% { background: rgba(255, 0, 0, 0.3); }
+    }
+    
+    @keyframes rainDrop {
+      0% { top: -20px; opacity: 1; }
+      100% { top: 100%; opacity: 0.3; }
+    }
+    
+    @keyframes snowFall {
+      0% { top: -20px; opacity: 1; transform: translateX(0); }
+      100% { top: 100%; opacity: 0.5; transform: translateX(30px); }
+    }
+    
+    @keyframes smokeRise {
+      0% { transform: translateY(0) scale(0.5); opacity: 0.8; }
+      100% { transform: translateY(-100px) scale(1.5); opacity: 0; }
+    }
+    
+    @keyframes speedLine {
+      0% { transform: translateX(0) scaleX(0); opacity: 1; }
+      100% { transform: translateX(-200px) scaleX(1); opacity: 0; }
+    }
+    
+    .weather-particles {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+    
+    .rain-drop {
+      position: absolute;
+      width: 2px;
+      height: 20px;
+      background: linear-gradient(to bottom, rgba(255,255,255,0.8), rgba(255,255,255,0));
+      animation: rainDrop 0.5s linear infinite;
+    }
+    
+    .snow-flake {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background: white;
+      border-radius: 50%;
+      animation: snowFall 3s linear infinite;
+      box-shadow: 0 0 5px rgba(255,255,255,0.8);
+    }
+    
+    .crash-flash {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 0, 0, 0.3);
+      z-index: 200;
+      pointer-events: none;
+      opacity: 0;
+    }
+    
+    .crash-flash.active {
+      animation: redFlash 0.5s ease;
+    }
+    
+    .explosion {
+      position: absolute;
+      width: 100px;
+      height: 100px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ff6b6b 0%, #ff0000 50%, transparent 100%);
+      animation: explosion 0.6s ease forwards;
+      z-index: 150;
+      pointer-events: none;
+    }
+    
+    .car-smoke {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: radial-gradient(circle, rgba(100,100,100,0.6), transparent);
+      border-radius: 50%;
+      animation: smokeRise 2s ease-out infinite;
+      pointer-events: none;
+    }
+    
+    .speed-lines {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+    
+    .speed-line {
+      position: absolute;
+      width: 100px;
+      height: 3px;
+      background: linear-gradient(to left, rgba(255,255,255,0.6), transparent);
+      animation: speedLine 0.5s linear infinite;
+    }
+    
+    .game-container {
+      width: 100%;
+      max-width: 500px;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .game-container.shake {
+      animation: shake 0.5s ease;
+    }
+    
+    .road {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      background: linear-gradient(to bottom, #2d2d2d 0%, #1a1a1a 100%);
+      box-shadow: inset 0 0 100px rgba(0,0,0,0.5);
+    }
+    
+    .road-edge-left, .road-edge-right {
+      position: absolute;
+      width: 8px;
+      height: 100%;
+      top: 0;
+      background: repeating-linear-gradient(
+        to bottom,
+        #ff6b6b 0px,
+        #ff6b6b 20px,
+        #ffffff 20px,
+        #ffffff 40px
+      );
+    }
+    
+    .road-edge-left { left: 10%; }
+    .road-edge-right { right: 10%; }
+    
+    .road-line {
+      width: 8px;
+      height: 60px;
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ffffff;
+      border-radius: 4px;
+      box-shadow: 0 0 10px rgba(255,255,255,0.5);
+      animation: moveDown 1.2s linear infinite;
+    }
+    
+    @keyframes moveDown {
+      0% { top: -60px; opacity: 0; }
+      10% { opacity: 1; }
+      90% { opacity: 1; }
+      100% { top: 100%; opacity: 0; }
+    }
+    
+    @keyframes coinMove {
+      0% { top: -50px; }
+      100% { top: 100%; }
+    }
+    
+    @keyframes obstacleMove {
+      0% { top: -60px; }
+      100% { top: 100%; }
+    }
+    
+    .car {
+      width: 80px;
+      height: 140px;
+      position: absolute;
+      bottom: 100px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      filter: drop-shadow(0 15px 25px rgba(0,0,0,0.6));
+    }
+    
+    .car svg {
+      width: 100%;
+      height: 100%;
+    }
+    
+    .coin {
+      width: 50px;
+      height: 50px;
+      position: absolute;
+      z-index: 5;
+      filter: drop-shadow(0 5px 10px rgba(255,215,0,0.6));
+    }
+    
+    .coin svg {
+      width: 100%;
+      height: 100%;
+      animation: coinRotate 1s linear infinite;
+    }
+    
+    @keyframes coinRotate {
+      0% { transform: rotateY(0deg); }
+      100% { transform: rotateY(360deg); }
+    }
+    
+    .obstacle {
+      width: 60px;
+      height: 60px;
+      position: absolute;
+      z-index: 5;
+      filter: drop-shadow(0 5px 10px rgba(255,0,0,0.4));
+    }
+    
+    .obstacle svg {
+      width: 100%;
+      height: 100%;
+    }
+    
+    .hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      z-index: 100;
+      pointer-events: none;
+    }
+    
+    .score-board {
+      background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(240,240,240,0.95) 100%);
+      padding: 15px 25px;
+      border-radius: 15px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255,255,255,0.3);
+    }
+    
+    .score-label {
+      font-size: 14px;
+      opacity: 0.7;
+      margin-bottom: 5px;
+      font-weight: 600;
+    }
+    
+    .score-value {
+      font-size: 36px;
+      font-weight: bold;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .speed-indicator {
+      background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(240,240,240,0.95) 100%);
+      padding: 10px 20px;
+      border-radius: 15px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255,255,255,0.3);
+      text-align: center;
+    }
+    
+    .speed-label {
+      font-size: 12px;
+      opacity: 0.7;
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+    
+    .speed-value {
+      font-size: 24px;
+      font-weight: bold;
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .weather-indicator {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(240,240,240,0.95) 100%);
+      padding: 10px 20px;
+      border-radius: 15px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255,255,255,0.3);
+      text-align: center;
+      font-size: 24px;
+      z-index: 100;
+      pointer-events: none;
+    }
+    
+    .start-screen, .game-over-screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 140;
+      background: radial-gradient(circle at center, rgba(26,26,46,0.95) 0%, rgba(15,52,96,0.98) 100%);
+      backdrop-filter: blur(10px);
+      padding-bottom: 100px;
+    }
+    
+    .game-title {
+      font-size: 56px;
+      font-weight: 900;
+      margin-bottom: 10px;
+      text-align: center;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: 0 4px 20px rgba(102,126,234,0.3);
+      letter-spacing: 2px;
+    }
+    
+    .subtitle {
+      font-size: 18px;
+      margin-bottom: 40px;
+      opacity: 0.9;
+      text-align: center;
+      color: #ffffff;
+      font-weight: 300;
+    }
+    
+    .start-button, .restart-button {
+      font-size: 22px;
+      padding: 18px 50px;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #ffffff;
+      box-shadow: 0 10px 40px rgba(102,126,234,0.4);
+      position: relative;
+      overflow: hidden;
+      pointer-events: auto;
+    }
+    
+    .start-button::before, .restart-button::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+      transition: left 0.5s;
+    }
+    
+    .start-button:hover::before, .restart-button:hover::before {
+      left: 100%;
+    }
+    
+    .start-button:hover, .restart-button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 15px 50px rgba(102,126,234,0.6);
+    }
+    
+    .start-button:active, .restart-button:active {
+      transform: translateY(-1px);
+    }
+    
+    .final-score-container {
+      margin-bottom: 30px;
+      text-align: center;
+    }
+    
+    .game-over-title {
+      font-size: 48px;
+      font-weight: 900;
+      margin-bottom: 20px;
+      color: #ffffff;
+      text-shadow: 0 4px 20px rgba(255,255,255,0.2);
+    }
+    
+    .final-score {
+      font-size: 28px;
+      margin-bottom: 10px;
+      font-weight: 600;
+      color: rgba(255,255,255,0.8);
+    }
+    
+    .final-score-value {
+      font-size: 64px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .hidden {
+      display: none;
+    }
+    
+    .controls-hint {
+      position: absolute;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: rgba(255,255,255,0.6);
+      font-size: 14px;
+      text-align: center;
+    }
+    
+    .bottom-nav {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 80px;
+      background: linear-gradient(to top, rgba(255,255,255,0.95) 0%, rgba(240,240,240,0.9) 100%);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 150;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid rgba(255,255,255,0.3);
+    }
+    
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 10px 20px;
+      transition: all 0.3s ease;
+      border-radius: 12px;
+      pointer-events: auto;
+      min-width: 80px;
+    }
+    
+    .nav-item:hover {
+      background: rgba(102,126,234,0.1);
+      transform: translateY(-2px);
+    }
+    
+    .nav-item.active {
+      background: linear-gradient(135deg, rgba(102,126,234,0.2) 0%, rgba(118,75,162,0.2) 100%);
+    }
+    
+    .nav-icon {
+      font-size: 28px;
+      margin-bottom: 5px;
+      transition: transform 0.3s ease;
+    }
+    
+    .nav-item:hover .nav-icon {
+      transform: scale(1.1);
+    }
+    
+    .nav-label {
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0.8;
+    }
+    
+    .profile-section, .wallet-section {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      z-index: 140;
+      background: radial-gradient(circle at center, rgba(26,26,46,0.95) 0%, rgba(15,52,96,0.98) 100%);
+      backdrop-filter: blur(10px);
+      padding: 140px 20px 120px;
+      overflow-y: auto;
+    }
+    
+    .profile-card {
+      background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(240,240,240,0.9) 100%);
+      border-radius: 20px;
+      padding: 40px 30px;
+      max-width: 400px;
+      width: 90%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255,255,255,0.3);
+    }
+    
+    .profile-avatar {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 60px;
+      margin: 0 auto 20px;
+      box-shadow: 0 10px 30px rgba(102,126,234,0.4);
+    }
+    
+    .profile-name {
+      font-size: 32px;
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 10px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .profile-subtitle {
+      font-size: 16px;
+      text-align: center;
+      opacity: 0.6;
+      margin-bottom: 30px;
+      font-weight: 500;
+    }
+    
+    .stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    
+    .stat-item {
+      background: linear-gradient(135deg, rgba(102,126,234,0.1) 0%, rgba(118,75,162,0.1) 100%);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      border: 2px solid rgba(102,126,234,0.2);
+    }
+    
+    .stat-value {
+      font-size: 28px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 5px;
+    }
+    
+    .stat-label {
+      font-size: 13px;
+      opacity: 0.7;
+      font-weight: 600;
+    }
+    
+    .info-section {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 2px solid rgba(102,126,234,0.2);
+    }
+    
+    .info-item {
+      display: flex;
+      align-items: center;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: rgba(102,126,234,0.05);
+      border-radius: 10px;
+      gap: 12px;
+    }
+    
+    .info-icon {
+      font-size: 24px;
+      width: 40px;
+      text-align: center;
+    }
+    
+    .info-text {
+      flex: 1;
+    }
+    
+    .info-label {
+      font-size: 12px;
+      opacity: 0.6;
+      font-weight: 600;
+      margin-bottom: 2px;
+    }
+    
+    .info-value {
+      font-size: 16px;
+      font-weight: 700;
+      color: #333;
+    }
+    
+    .tasks-section {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      z-index: 140;
+      background: radial-gradient(circle at center, rgba(26,26,46,0.95) 0%, rgba(15,52,96,0.98) 100%);
+      backdrop-filter: blur(10px);
+      padding: 80px 20px 100px;
+      overflow-y: auto;
+    }
+    
+    .tasks-container {
+      max-width: 600px;
+      width: 100%;
+    }
+    
+    .tasks-header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .tasks-title {
+      font-size: 42px;
+      font-weight: 900;
+      margin-bottom: 10px;
+      color: #ffffff;
+      text-shadow: 0 4px 20px rgba(255,255,255,0.2);
+    }
+    
+    .tasks-subtitle {
+      font-size: 16px;
+      color: rgba(255,255,255,0.7);
+      font-weight: 300;
+    }
+    
+    .tasks-list {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+    
+    .task-card {
+      background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(240,240,240,0.9) 100%);
+      border-radius: 15px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255,255,255,0.3);
+      transition: all 0.3s ease;
+    }
+    
+    .task-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+    }
+    
+    .task-card.completed {
+      opacity: 0.6;
+      background: linear-gradient(135deg, rgba(200,230,201,0.95) 0%, rgba(165,214,167,0.9) 100%);
+    }
+    
+    .task-icon {
+      font-size: 48px;
+      min-width: 60px;
+      text-align: center;
+    }
+    
+    .task-content {
+      flex: 1;
+    }
+    
+    .task-name {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 5px 0;
+      color: #333;
+    }
+    
+    .task-description {
+      font-size: 13px;
+      color: #666;
+      margin: 0 0 8px 0;
+    }
+    
+    .task-reward {
+      font-size: 14px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .task-button {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 25px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      min-width: 90px;
+      font-family: inherit;
+    }
+    
+    .task-button:hover:not(:disabled) {
+      transform: scale(1.05);
+      box-shadow: 0 5px 20px rgba(102,126,234,0.4);
+    }
+    
+    .task-button:disabled {
+      background: linear-gradient(135deg, #bbb 0%, #999 100%);
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+    
+    .task-button.completed {
+      background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%);
+    }
+    
+    .tasks-summary {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(240,240,240,0.9) 100%);
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255,255,255,0.3);
+    }
+    
+    .summary-item {
+      text-align: center;
+    }
+    
+    .summary-label {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    
+    .summary-value {
+      font-size: 32px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .wallet-balance-card {
+      background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(240,240,240,0.9) 100%);
+      border-radius: 20px;
+      padding: 30px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255,255,255,0.3);
+    }
+    
+    .balance-item {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 15px 0;
+    }
+    
+    .balance-icon {
+      font-size: 48px;
+      width: 70px;
+      text-align: center;
+    }
+    
+    .balance-content {
+      flex: 1;
+    }
+    
+    .balance-label {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    
+    .balance-value {
+      font-size: 42px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .balance-value.usdt {
+      background: linear-gradient(135deg, #26a17b 0%, #2ecc71 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .balance-divider {
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(102,126,234,0.3), transparent);
+      margin: 10px 0;
+    }
+    
+    .conversion-card {
+      background: linear-gradient(135deg, rgba(255,255,255,0.98) 0%, rgba(240,240,240,0.95) 100%);
+      border-radius: 20px;
+      padding: 30px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255,255,255,0.3);
+    }
+    
+    .available-balance-box {
+      background: rgba(46,204,113,0.1);
+      border: 2px solid #2ecc71;
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    
+    .available-balance-label {
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+    
+    .available-balance-value {
+      font-size: 32px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #26a17b 0%, #2ecc71 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .conversion-header {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+    
+    .conversion-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #333;
+      margin: 0 0 10px 0;
+    }
+    
+    .conversion-rate {
+      font-size: 14px;
+      color: #666;
+      font-weight: 600;
+    }
+    
+    .conversion-input-group {
+      margin-bottom: 20px;
+      width: 100%;
+    }
+    
+    .conversion-label {
+      display: block;
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+    
+    .conversion-input {
+      width: 100%;
+      padding: 15px 20px;
+      border: 2px solid rgba(102,126,234,0.3);
+      border-radius: 12px;
+      font-size: 18px;
+      font-family: inherit;
+      text-align: center;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      box-sizing: border-box;
+      background: white;
+    }
+    
+    .conversion-input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 4px rgba(102,126,234,0.1);
+    }
+    
+    .conversion-result {
+      text-align: center;
+      font-size: 28px;
+      font-weight: 900;
+      margin-top: 15px;
+      background: linear-gradient(135deg, #26a17b 0%, #2ecc71 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      min-height: 40px;
+    }
+    
+    .convert-button {
+      width: 100%;
+      padding: 18px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      font-family: inherit;
+      box-shadow: 0 5px 20px rgba(102,126,234,0.3);
+    }
+    
+    .convert-button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(102,126,234,0.5);
+    }
+    
+    .convert-button:disabled {
+      background: linear-gradient(135deg, #bbb 0%, #999 100%);
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+    
+    .conversion-info {
+      margin-top: 20px;
+      width: 100%;
+    }
+    
+    .info-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 15px;
+      background: rgba(102,126,234,0.1);
+      border-radius: 10px;
+      border-right: 4px solid #667eea;
+    }
+    
+    .info-icon {
+      font-size: 20px;
+    }
+    
+    .info-text {
+      font-size: 13px;
+      color: #666;
+      font-weight: 600;
+    }
+    
+    .transactions-card {
+      background: linear-gradient(135deg, rgba(255,255,255,0.95) 0%, rgba(240,240,240,0.9) 100%);
+      border-radius: 20px;
+      padding: 30px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+      backdrop-filter: blur(10px);
+      border: 2px solid rgba(255,255,255,0.3);
+    }
+    
+    .transactions-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #333;
+      margin: 0 0 20px 0;
+      text-align: center;
+    }
+    
+    .transactions-list {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    
+    .empty-transactions {
+      text-align: center;
+      padding: 40px 20px;
+    }
+    
+    .empty-icon {
+      font-size: 64px;
+      margin-bottom: 15px;
+      opacity: 0.5;
+    }
+    
+    .empty-text {
+      font-size: 16px;
+      color: #999;
+      font-weight: 600;
+    }
+    
+    .transaction-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 15px;
+      background: rgba(102,126,234,0.05);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      border-right: 4px solid #26a17b;
+    }
+    
+    .transaction-info {
+      flex: 1;
+    }
+    
+    .transaction-date {
+      font-size: 12px;
+      color: #999;
+      margin-bottom: 5px;
+    }
+    
+    .transaction-amount {
+      font-size: 16px;
+      font-weight: 700;
+      color: #333;
+    }
+    
+    .transaction-usdt {
+      font-size: 20px;
+      font-weight: 900;
+      background: linear-gradient(135deg, #26a17b 0%, #2ecc71 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    @media (max-width: 600px) {
+      .game-title { font-size: 42px; }
+      .subtitle { font-size: 16px; }
+      .score-value { font-size: 28px; }
+      .start-button, .restart-button { font-size: 18px; padding: 15px 40px; }
+      .tasks-title { font-size: 32px; }
+      .task-name { font-size: 16px; }
+      .task-icon { font-size: 40px; min-width: 50px; }
+    }
+  </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="game-wrapper" id="gameWrapper">
+   <div class="stars" id="stars"></div>
+   <div class="weather-particles" id="weatherParticles"></div>
+   <div class="crash-flash" id="crashFlash"></div>
+   <div class="game-container" id="gameContainer">
+    <div class="weather-indicator" id="weatherIndicator">
+     🌙
+    </div>
+    <div class="speed-lines" id="speedLines"></div>
+    <div class="road" id="road">
+     <div class="road-edge-left"></div>
+     <div class="road-edge-right"></div>
+    </div>
+    <div class="car" id="car">
+     <svg viewbox="0 0 100 140" xmlns="http://www.w3.org/2000/svg"><defs>
+       <lineargradient id="carBodyGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" style="stop-color:#ff0000;stop-opacity:1" />
+        <stop offset="50%" style="stop-color:#cc0000;stop-opacity:1" />
+        <stop offset="100%" style="stop-color:#990000;stop-opacity:1" />
+       </lineargradient>
+       <lineargradient id="spoilerGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+        <stop offset="0%" style="stop-color:#1a1a1a;stop-opacity:1" />
+        <stop offset="100%" style="stop-color:#000000;stop-opacity:1" />
+       </lineargradient>
+       <radialgradient id="wheelGradient">
+        <stop offset="0%" style="stop-color:#333;stop-opacity:1" />
+        <stop offset="70%" style="stop-color:#111;stop-opacity:1" />
+        <stop offset="100%" style="stop-color:#000;stop-opacity:1" />
+       </radialgradient>
+       <filter id="carShadow">
+        <fegaussianblur in="SourceAlpha" stddeviation="2" />
+        <feoffset dx="0" dy="3" result="offsetblur" />
+        <fecomponenttransfer>
+         <fefunca type="linear" slope="0.4" />
+        </fecomponenttransfer>
+        <femerge>
+         <femergenode />
+         <femergenode in="SourceGraphic" />
+        </femerge>
+       </filter>
+      </defs> <ellipse cx="50" cy="130" rx="35" ry="6" fill="rgba(0,0,0,0.3)" /> <rect x="20" y="8" width="60" height="4" rx="1" fill="url(#spoilerGradient)" filter="url(#carShadow)" /> <rect x="25" y="12" width="6" height="8" fill="#1a1a1a" /> <rect x="69" y="12" width="6" height="8" fill="#1a1a1a" /> <path d="M 30 20 L 28 35 Q 25 50 25 65 L 25 95 Q 25 105 30 110 L 35 115 L 65 115 L 70 110 Q 75 105 75 95 L 75 65 Q 75 50 72 35 L 70 20 Q 65 15 50 15 Q 35 15 30 20 Z" fill="url(#carBodyGradient)" stroke="#660000" stroke-width="2" filter="url(#carShadow)" /> <path d="M 35 25 Q 38 20 50 20 Q 62 20 65 25 L 63 45 L 37 45 Z" fill="rgba(100,150,200,0.6)" stroke="#004080" stroke-width="1.5" /> <rect x="45" y="20" width="10" height="90" fill="rgba(255,255,255,0.3)" /> <rect x="42" y="20" width="3" height="90" fill="rgba(255,255,255,0.15)" /> <rect x="55" y="20" width="3" height="90" fill="rgba(255,255,255,0.15)" /> <ellipse cx="32" cy="55" rx="5" ry="12" fill="rgba(100,150,200,0.5)" stroke="#004080" stroke-width="1" /> <ellipse cx="68" cy="55" rx="5" ry="12" fill="rgba(100,150,200,0.5)" stroke="#004080" stroke-width="1" /> <path d="M 30 110 L 28 115 Q 28 120 35 120 L 65 120 Q 72 120 72 115 L 70 110 Z" fill="#1a1a1a" stroke="#000" stroke-width="1.5" /> <ellipse cx="38" cy="117" rx="4" ry="3" fill="#ffff00" opacity="0.9" /> <ellipse cx="62" cy="117" rx="4" ry="3" fill="#ffff00" opacity="0.9" /> <ellipse cx="38" cy="117" rx="2" ry="1.5" fill="#ffffaa" /> <ellipse cx="62" cy="117" rx="2" ry="1.5" fill="#ffffaa" /> <g filter="url(#carShadow)">
+       <ellipse cx="30" cy="105" rx="10" ry="12" fill="url(#wheelGradient)" />
+       <ellipse cx="30" cy="105" rx="6" ry="8" fill="#222" />
+       <ellipse cx="30" cy="105" rx="3" ry="4" fill="#444" />
+       <circle cx="30" cy="105" r="1.5" fill="#666" />
+      </g> <g filter="url(#carShadow)">
+       <ellipse cx="70" cy="105" rx="10" ry="12" fill="url(#wheelGradient)" />
+       <ellipse cx="70" cy="105" rx="6" ry="8" fill="#222" />
+       <ellipse cx="70" cy="105" rx="3" ry="4" fill="#444" />
+       <circle cx="70" cy="105" r="1.5" fill="#666" />
+      </g> <g filter="url(#carShadow)">
+       <ellipse cx="30" cy="40" rx="10" ry="12" fill="url(#wheelGradient)" />
+       <ellipse cx="30" cy="40" rx="6" ry="8" fill="#222" />
+       <ellipse cx="30" cy="40" rx="3" ry="4" fill="#444" />
+       <circle cx="30" cy="40" r="1.5" fill="#666" />
+      </g> <g filter="url(#carShadow)">
+       <ellipse cx="70" cy="40" rx="10" ry="12" fill="url(#wheelGradient)" />
+       <ellipse cx="70" cy="40" rx="6" ry="8" fill="#222" />
+       <ellipse cx="70" cy="40" rx="3" ry="4" fill="#444" />
+       <circle cx="70" cy="40" r="1.5" fill="#666" />
+      </g> <rect x="32" y="112" width="4" height="3" rx="1" fill="#333" stroke="#000" stroke-width="0.5" /> <rect x="64" y="112" width="4" height="3" rx="1" fill="#333" stroke="#000" stroke-width="0.5" /> <line x1="28" y1="70" x2="28" y2="85" stroke="#000" stroke-width="1.5" opacity="0.4" /> <line x1="72" y1="70" x2="72" y2="85" stroke="#000" stroke-width="1.5" opacity="0.4" /> <path d="M 42 75 Q 50 72 58 75" stroke="rgba(0,0,0,0.2)" stroke-width="2" fill="none" /> <path d="M 42 85 Q 50 82 58 85" stroke="rgba(0,0,0,0.2)" stroke-width="2" fill="none" /> <ellipse cx="40" cy="35" rx="12" ry="8" fill="rgba(255,255,255,0.2)" transform="rotate(-25 40 35)" /> <path d="M 45 60 Q 50 58 55 60" stroke="rgba(255,255,255,0.3)" stroke-width="3" fill="none" stroke-linecap="round" />
+     </svg>
+    </div>
+    <div class="hud">
+     <div class="score-board" id="scoreBoard">
+      <div class="score-label">
+       النقاط
+      </div>
+      <div class="score-value" id="scoreValue">
+       0
+      </div>
+     </div>
+     <div class="speed-indicator" id="speedIndicator">
+      <div class="speed-label">
+       السرعة
+      </div>
+      <div class="speed-value" id="speedValue">
+       1x
+      </div>
+     </div>
+    </div>
+    <div class="start-screen" id="startScreen">
+     <h1 class="game-title" id="gameTitle">🏎️ سباق السيارات</h1>
+     <p class="subtitle" id="subtitleText">اجمع النقاط وتجنب العقبات! 🎯</p><button class="start-button" id="startButton">🚀 ابدأ السباق</button>
+     <div class="controls-hint">
+      👆 المس الشاشة يميناً أو يساراً للتحكم
+     </div>
+    </div>
+    <div class="game-over-screen hidden" id="gameOverScreen">
+     <div class="final-score-container">
+      <h2 class="game-over-title" id="gameOverText">انتهى السباق!</h2>
+      <div class="final-score">
+       نقاطك النهائية
+      </div>
+      <div class="final-score-value" id="finalScoreValue">
+       0
+      </div>
+     </div><button class="restart-button" id="restartButton">العب مرة أخرى</button>
+    </div>
+    <div class="profile-section hidden" id="profileSection">
+     <div class="profile-card">
+      <div class="profile-avatar">
+       👤
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 10px; justify-content: center;">
+       <h2 class="profile-name" id="profileName">اللاعب المحترف</h2><button id="editNameBtn" style="background: none; border: none; cursor: pointer; font-size: 20px; padding: 5px;">✏️</button>
+      </div>
+      <div id="nameEditBox" style="display: none; margin-bottom: 15px;"><input type="text" id="nameInput" maxlength="20" style="width: 100%; padding: 12px; border: 2px solid #667eea; border-radius: 10px; font-size: 16px; text-align: center; font-family: inherit;" placeholder="اكتب اسمك هنا">
+       <div style="display: flex; gap: 10px; margin-top: 10px; justify-content: center;"><button id="saveNameBtn" style="padding: 10px 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-family: inherit;">حفظ</button> <button id="cancelNameBtn" style="padding: 10px 20px; background: #ddd; color: #333; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; font-family: inherit;">إلغاء</button>
+       </div>
+      </div>
+      <p class="profile-subtitle" id="profileSubtitle">سائق محترف</p>
+      <div class="stats-grid">
+       <div class="stat-item">
+        <div class="stat-value" id="highScoreStat">
+         0
+        </div>
+        <div class="stat-label">
+         أعلى نقاط
+        </div>
+       </div>
+       <div class="stat-item">
+        <div class="stat-value" id="gamesPlayedStat">
+         0
+        </div>
+        <div class="stat-label">
+         ألعاب ملعوبة
+        </div>
+       </div>
+       <div class="stat-item">
+        <div class="stat-value" id="totalCoinsStat">
+         0
+        </div>
+        <div class="stat-label">
+         مجموع النقاط
+        </div>
+       </div>
+       <div class="stat-item">
+        <div class="stat-value" id="avgScoreStat">
+         0
+        </div>
+        <div class="stat-label">
+         متوسط النقاط
+        </div>
+       </div>
+      </div>
+      <div class="info-section">
+       <div class="info-item">
+        <div class="info-icon">
+         🏆
+        </div>
+        <div class="info-text">
+         <div class="info-label">
+          المستوى
+         </div>
+         <div class="info-value" id="playerLevel">
+          مبتدئ
+         </div>
+        </div>
+       </div>
+       <div class="info-item">
+        <div class="info-icon">
+         🎯
+        </div>
+        <div class="info-text">
+         <div class="info-label">
+          الإنجاز
+         </div>
+         <div class="info-value" id="playerAchievement">
+          أول خطوة
+         </div>
+        </div>
+       </div>
+       <div class="info-item">
+        <div class="info-icon">
+         ⚡
+        </div>
+        <div class="info-text">
+         <div class="info-label">
+          أقصى سرعة
+         </div>
+         <div class="info-value" id="maxSpeedStat">
+          1.0x
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+    <div class="tasks-section hidden" id="tasksSection">
+     <div class="tasks-container">
+      <div class="tasks-header">
+       <h2 class="tasks-title">📋 قائمة المهام</h2>
+       <p class="tasks-subtitle">أكمل المهام واحصل على نقاط إضافية</p>
+      </div>
+      <div class="tasks-list">
+       <div class="task-card" data-task="watch-ad">
+        <div class="task-icon">
+         📺
+        </div>
+        <div class="task-content">
+         <h3 class="task-name">مشاهدة إعلان</h3>
+         <p class="task-description">شاهد إعلان قصير</p>
+         <div class="task-reward">
+          +50 نقطة
+         </div>
+        </div><button class="task-button">ابدأ</button>
+       </div>
+       <div class="task-card" data-task="subscribe">
+        <div class="task-icon">
+         🔔
+        </div>
+        <div class="task-content">
+         <h3 class="task-name">اشترك بالقناة</h3>
+         <p class="task-description">اشترك في قناتنا على يوتيوب</p>
+         <div class="task-reward">
+          +100 نقطة
+         </div>
+        </div><button class="task-button">اشترك</button>
+       </div>
+       <div class="task-card" data-task="daily">
+        <div class="task-icon">
+         🎁
+        </div>
+        <div class="task-content">
+         <h3 class="task-name">مكافأة يومية</h3>
+         <p class="task-description">احصل على مكافأتك اليومية</p>
+         <div class="task-reward">
+          +30 نقطة
+         </div>
+        </div><button class="task-button">احصل</button>
+       </div>
+       <div class="task-card" data-task="share">
+        <div class="task-icon">
+         📤
+        </div>
+        <div class="task-content">
+         <h3 class="task-name">شارك اللعبة</h3>
+         <p class="task-description">شارك اللعبة مع أصدقائك</p>
+         <div class="task-reward">
+          +75 نقطة
+         </div>
+        </div><button class="task-button">شارك</button>
+       </div>
+       <div class="task-card" data-task="highscore">
+        <div class="task-icon">
+         🏆
+        </div>
+        <div class="task-content">
+         <h3 class="task-name">حقق 200 نقطة</h3>
+         <p class="task-description">احصل على 200 نقطة في لعبة واحدة</p>
+         <div class="task-reward">
+          +150 نقطة
+         </div>
+        </div><button class="task-button" disabled>مقفل</button>
+       </div>
+       <div class="task-card" data-task="games">
+        <div class="task-icon">
+         🎮
+        </div>
+        <div class="task-content">
+         <h3 class="task-name">العب 5 جولات</h3>
+         <p class="task-description">أكمل 5 جولات في اللعبة</p>
+         <div class="task-reward">
+          +80 نقطة
+         </div>
+        </div><button class="task-button" disabled>0/5</button>
+       </div>
+      </div>
+      <div class="tasks-summary">
+       <div class="summary-item">
+        <div class="summary-label">
+         المهام المكتملة
+        </div>
+        <div class="summary-value" id="completedTasks">
+         0
+        </div>
+       </div>
+       <div class="summary-item">
+        <div class="summary-label">
+         إجمالي النقاط المكتسبة
+        </div>
+        <div class="summary-value" id="totalTaskPoints">
+         0
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+    <div class="wallet-section hidden" id="walletSection">
+     <div class="tasks-container">
+      <div class="tasks-header">
+       <h2 class="tasks-title">💰 الرصيد</h2>
+       <p class="tasks-subtitle">حول نقاطك إلى USDT</p>
+      </div>
+      <div class="wallet-balance-card">
+       <div class="balance-item">
+        <div class="balance-icon">
+         🎯
+        </div>
+        <div class="balance-content">
+         <div class="balance-label">
+          رصيد النقاط
+         </div>
+         <div class="balance-value" id="walletPoints">
+          0
+         </div>
+        </div>
+       </div>
+       <div class="balance-divider"></div>
+       <div class="balance-item">
+        <div class="balance-icon">
+         💵
+        </div>
+        <div class="balance-content">
+         <div class="balance-label">
+          رصيد USDT
+         </div>
+         <div class="balance-value usdt" id="walletUSDT">
+          0.00
+         </div>
+        </div>
+       </div>
+      </div>
+      <div class="conversion-card">
+       <div class="conversion-header">
+        <h3 class="conversion-title">تحويل النقاط</h3>
+        <div class="conversion-rate">
+         📊 السعر: 10 نقاط = 1 USDT
+        </div>
+       </div>
+       <div class="conversion-input-group"><label for="pointsInput" class="conversion-label">عدد النقاط للتحويل</label> <input type="number" id="pointsInput" class="conversion-input" placeholder="أدخل عدد النقاط" min="10" step="10">
+        <div class="conversion-result" id="conversionResult">
+         = 0.00 USDT
+        </div>
+       </div><button class="convert-button" id="convertButton"> <span>🔄 تحويل الآن</span> </button>
+       <div class="conversion-info">
+        <div class="info-box"><span class="info-icon">ℹ️</span> <span class="info-text">الحد الأدنى للتحويل: 10 نقاط</span>
+        </div>
+       </div>
+      </div>
+      <div class="conversion-card" style="margin-top: 20px;">
+       <div class="conversion-header">
+        <h3 class="conversion-title">💸 سحب USDT</h3>
+        <div class="conversion-rate">
+         📤 سحب رصيدك عبر Payeer
+        </div>
+       </div>
+       <div class="available-balance-box">
+        <div class="available-balance-label">
+         الرصيد المتاح للسحب
+        </div>
+        <div class="available-balance-value" id="availableBalance">
+         0.00 USDT
+        </div>
+       </div>
+       <div class="conversion-input-group"><label for="withdrawAmount" class="conversion-label">مبلغ السحب (USDT)</label> <input type="number" id="withdrawAmount" class="conversion-input" placeholder="أدخل المبلغ" min="1" step="0.01">
+       </div>
+       <div class="conversion-input-group"><label for="payeerAccount" class="conversion-label">حساب Payeer</label> <input type="text" id="payeerAccount" class="conversion-input" placeholder="P1234567890" maxlength="50">
+       </div><button class="convert-button" id="withdrawButton"> <span>💸 طلب سحب</span> </button>
+       <div class="conversion-info">
+        <div class="info-box"><span class="info-icon">⚠️</span> <span class="info-text">تأكد من إدخال حساب Payeer الصحيح</span>
+        </div>
+       </div>
+      </div>
+      <div class="transactions-card">
+       <h3 class="transactions-title">📜 سجل التحويلات</h3>
+       <div class="transactions-list" id="transactionsList">
+        <div class="empty-transactions">
+         <div class="empty-icon">
+          📭
+         </div>
+         <div class="empty-text">
+          لا توجد تحويلات بعد
+         </div>
+        </div>
+       </div>
+      </div>
+      <div class="transactions-card" style="margin-top: 20px;">
+       <h3 class="transactions-title">📤 طلبات السحب</h3>
+       <div class="transactions-list" id="withdrawalsList">
+        <div class="empty-transactions">
+         <div class="empty-icon">
+          📭
+         </div>
+         <div class="empty-text">
+          لا توجد طلبات سحب
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+    <nav class="bottom-nav" id="bottomNav">
+     <div class="nav-item active" id="navGame">
+      <div class="nav-icon">
+       🎮
+      </div>
+      <div class="nav-label">
+       اللعبة
+      </div>
+     </div>
+     <div class="nav-item" id="navTasks">
+      <div class="nav-icon">
+       📋
+      </div>
+      <div class="nav-label">
+       المهام
+      </div>
+     </div>
+     <div class="nav-item" id="navWallet">
+      <div class="nav-icon">
+       💰
+      </div>
+      <div class="nav-label">
+       الرصيد
+      </div>
+     </div>
+     <div class="nav-item" id="navProfile">
+      <div class="nav-icon">
+       👤
+      </div>
+      <div class="nav-label">
+       الملف الشخصي
+      </div>
+     </div>
+    </nav>
+   </div>
+  </div>
+  <script>
+    const defaultConfig = {
+      background_gradient_start: '#1a1a2e',
+      background_gradient_end: '#0f3460',
+      road_color: '#2d2d2d',
+      accent_color: '#667eea',
+      text_color: '#2d2d2d',
+      font_family: 'Segoe UI',
+      font_size: 16,
+      game_title: 'سباق السيارات',
+      subtitle_text: 'اجمع النقاط وتجنب العقبات',
+      start_button_text: 'ابدأ السباق',
+      restart_button_text: 'العب مرة أخرى',
+      game_over_text: 'انتهى السباق!'
+    };
+
+    let gameState = {
+      score: 0,
+      carPosition: 50,
+      isGameRunning: false,
+      coins: [],
+      obstacles: [],
+      baseSpeed: 2500,
+      currentSpeed: 2500,
+      speedMultiplier: 1,
+      lastCoinTime: 0,
+      lastObstacleTime: 0,
+      lastSpeedIncreaseScore: 0,
+      currentWeather: 'night',
+      lastWeatherChange: 0,
+      weatherChangeInterval: 15000
+    };
+    
+    let playerStats = {
+      highScore: 0,
+      gamesPlayed: 0,
+      totalCoins: 0,
+      maxSpeed: 1.0,
+      playerName: 'اللاعب المحترف'
+    };
+    
+    let taskStats = {
+      completedTasks: 0,
+      totalTaskPoints: 0,
+      tasks: {
+        'watch-ad': false,
+        'subscribe': false,
+        'daily': false,
+        'share': false,
+        'highscore': false,
+        'games': 0
+      }
+    };
+    
+    let walletStats = {
+      pointsBalance: 0,
+      usdtBalance: 0,
+      transactions: [],
+      withdrawals: []
+    };
+
+    const car = document.getElementById('car');
+    const road = document.getElementById('road');
+    const gameWrapper = document.getElementById('gameWrapper');
+    const gameContainer = document.getElementById('gameContainer');
+    const scoreValue = document.getElementById('scoreValue');
+    const speedValue = document.getElementById('speedValue');
+    const startScreen = document.getElementById('startScreen');
+    const gameOverScreen = document.getElementById('gameOverScreen');
+    const startButton = document.getElementById('startButton');
+    const restartButton = document.getElementById('restartButton');
+    const finalScoreValue = document.getElementById('finalScoreValue');
+    const gameTitle = document.getElementById('gameTitle');
+    const subtitleText = document.getElementById('subtitleText');
+    const gameOverText = document.getElementById('gameOverText');
+    const profileSection = document.getElementById('profileSection');
+    const tasksSection = document.getElementById('tasksSection');
+    const walletSection = document.getElementById('walletSection');
+    const navGame = document.getElementById('navGame');
+    const navTasks = document.getElementById('navTasks');
+    const navWallet = document.getElementById('navWallet');
+    const navProfile = document.getElementById('navProfile');
+    const bottomNav = document.getElementById('bottomNav');
+    const weatherParticles = document.getElementById('weatherParticles');
+    const weatherIndicator = document.getElementById('weatherIndicator');
+    const crashFlash = document.getElementById('crashFlash');
+    const speedLines = document.getElementById('speedLines');
+    const stars = document.getElementById('stars');
+
+    const weatherTypes = ['day', 'sunset', 'night', 'rain', 'snow'];
+    const weatherEmojis = {
+      'day': '☀️',
+      'sunset': '🌅',
+      'night': '🌙',
+      'rain': '🌧️',
+      'snow': '❄️'
+    };
+
+    function createStars() {
+      for (let i = 0; i < 50; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        star.style.width = Math.random() * 3 + 1 + 'px';
+        star.style.height = star.style.width;
+        star.style.left = Math.random() * 100 + '%';
+        star.style.top = Math.random() * 100 + '%';
+        star.style.animationDelay = Math.random() * 3 + 's';
+        stars.appendChild(star);
+      }
+    }
+
+    function updateWeather(weather) {
+      gameWrapper.className = 'game-wrapper ' + weather;
+      weatherIndicator.textContent = weatherEmojis[weather];
+      
+      weatherParticles.innerHTML = '';
+      
+      if (weather === 'night') {
+        stars.style.opacity = '1';
+      } else {
+        stars.style.opacity = '0';
+      }
+      
+      if (weather === 'rain') {
+        for (let i = 0; i < 30; i++) {
+          const drop = document.createElement('div');
+          drop.className = 'rain-drop';
+          drop.style.left = Math.random() * 100 + '%';
+          drop.style.animationDelay = Math.random() * 1 + 's';
+          drop.style.animationDuration = (Math.random() * 0.3 + 0.4) + 's';
+          weatherParticles.appendChild(drop);
+        }
+      } else if (weather === 'snow') {
+        for (let i = 0; i < 20; i++) {
+          const flake = document.createElement('div');
+          flake.className = 'snow-flake';
+          flake.style.left = Math.random() * 100 + '%';
+          flake.style.animationDelay = Math.random() * 3 + 's';
+          flake.style.animationDuration = (Math.random() * 2 + 2) + 's';
+          weatherParticles.appendChild(flake);
+        }
+      }
+    }
+
+    function changeWeather() {
+      const currentIndex = weatherTypes.indexOf(gameState.currentWeather);
+      const nextIndex = (currentIndex + 1) % weatherTypes.length;
+      gameState.currentWeather = weatherTypes[nextIndex];
+      updateWeather(gameState.currentWeather);
+    }
+
+    function createCarSmoke() {
+      if (!gameState.isGameRunning) return;
+      
+      const smoke = document.createElement('div');
+      smoke.className = 'car-smoke';
+      const carRect = car.getBoundingClientRect();
+      const roadRect = road.getBoundingClientRect();
+      smoke.style.left = (carRect.left - roadRect.left + carRect.width / 2) + 'px';
+      smoke.style.bottom = '110px';
+      smoke.style.animationDuration = (2 - gameState.speedMultiplier * 0.3) + 's';
+      road.appendChild(smoke);
+      
+      setTimeout(() => smoke.remove(), 2000);
+    }
+
+    function createSpeedLines() {
+      if (!gameState.isGameRunning || gameState.speedMultiplier < 2) {
+        speedLines.innerHTML = '';
+        return;
+      }
+      
+      speedLines.innerHTML = '';
+      const lineCount = Math.min(Math.floor(gameState.speedMultiplier * 2), 10);
+      
+      for (let i = 0; i < lineCount; i++) {
+        const line = document.createElement('div');
+        line.className = 'speed-line';
+        line.style.top = Math.random() * 100 + '%';
+        line.style.right = '0';
+        line.style.animationDelay = (i * 0.1) + 's';
+        line.style.animationDuration = (0.5 - gameState.speedMultiplier * 0.05) + 's';
+        speedLines.appendChild(line);
+      }
+    }
+
+    function triggerCrashEffect(obstacleElement) {
+      gameContainer.classList.add('shake');
+      setTimeout(() => gameContainer.classList.remove('shake'), 500);
+      
+      crashFlash.classList.add('active');
+      setTimeout(() => crashFlash.classList.remove('active'), 500);
+      
+      const obstacleRect = obstacleElement.getBoundingClientRect();
+      const roadRect = road.getBoundingClientRect();
+      const explosion = document.createElement('div');
+      explosion.className = 'explosion';
+      explosion.style.left = (obstacleRect.left - roadRect.left + obstacleRect.width / 2 - 50) + 'px';
+      explosion.style.top = (obstacleRect.top - roadRect.top + obstacleRect.height / 2 - 50) + 'px';
+      road.appendChild(explosion);
+      
+      setTimeout(() => explosion.remove(), 600);
+    }
+
+    function applyStyles(config) {
+      const wrapper = document.querySelector('.game-wrapper');
+      const bgStart = config.background_gradient_start || defaultConfig.background_gradient_start;
+      const bgEnd = config.background_gradient_end || defaultConfig.background_gradient_end;
+      
+      const roadColor = config.road_color || defaultConfig.road_color;
+      road.style.background = `linear-gradient(to bottom, ${roadColor} 0%, ${adjustBrightness(roadColor, -20)} 100%)`;
+      
+      const accentColor = config.accent_color || defaultConfig.accent_color;
+      const textColor = config.text_color || defaultConfig.text_color;
+      
+      const customFont = config.font_family || defaultConfig.font_family;
+      const baseFontStack = 'Tahoma, Geneva, Verdana, sans-serif';
+      const fontFamily = `${customFont}, ${baseFontStack}`;
+      
+      const baseSize = config.font_size || defaultConfig.font_size;
+      
+      gameTitle.style.fontFamily = fontFamily;
+      gameTitle.style.fontSize = `${baseSize * 3.5}px`;
+      gameTitle.textContent = config.game_title || defaultConfig.game_title;
+      
+      subtitleText.style.fontFamily = fontFamily;
+      subtitleText.style.fontSize = `${baseSize * 1.125}px`;
+      subtitleText.textContent = config.subtitle_text || defaultConfig.subtitle_text;
+      
+      const scoreBoard = document.getElementById('scoreBoard');
+      scoreBoard.style.color = textColor;
+      
+      document.querySelector('.score-label').style.fontFamily = fontFamily;
+      document.querySelector('.score-label').style.fontSize = `${baseSize * 0.875}px`;
+      
+      scoreValue.style.fontFamily = fontFamily;
+      scoreValue.style.fontSize = `${baseSize * 2.25}px`;
+      
+      document.querySelector('.speed-label').style.fontFamily = fontFamily;
+      document.querySelector('.speed-label').style.fontSize = `${baseSize * 0.75}px`;
+      
+      speedValue.style.fontFamily = fontFamily;
+      speedValue.style.fontSize = `${baseSize * 1.5}px`;
+      
+      startButton.style.fontFamily = fontFamily;
+      startButton.style.fontSize = `${baseSize * 1.375}px`;
+      startButton.textContent = config.start_button_text || defaultConfig.start_button_text;
+      startButton.style.background = `linear-gradient(135deg, ${accentColor} 0%, ${adjustBrightness(accentColor, -15)} 100%)`;
+      
+      restartButton.style.fontFamily = fontFamily;
+      restartButton.style.fontSize = `${baseSize * 1.375}px`;
+      restartButton.textContent = config.restart_button_text || defaultConfig.restart_button_text;
+      restartButton.style.background = `linear-gradient(135deg, ${accentColor} 0%, ${adjustBrightness(accentColor, -15)} 100%)`;
+      
+      gameOverText.textContent = config.game_over_text || defaultConfig.game_over_text;
+      gameOverText.style.fontFamily = fontFamily;
+      gameOverText.style.fontSize = `${baseSize * 3}px`;
+      
+      document.querySelector('.final-score').style.fontFamily = fontFamily;
+      document.querySelector('.final-score').style.fontSize = `${baseSize * 1.75}px`;
+      
+      finalScoreValue.style.fontFamily = fontFamily;
+      finalScoreValue.style.fontSize = `${baseSize * 4}px`;
+      
+      document.querySelector('.controls-hint').style.fontFamily = fontFamily;
+      document.querySelector('.controls-hint').style.fontSize = `${baseSize * 0.875}px`;
+    }
+
+    function adjustBrightness(color, percent) {
+      const num = parseInt(color.replace("#",""), 16);
+      const amt = Math.round(2.55 * percent);
+      const R = (num >> 16) + amt;
+      const G = (num >> 8 & 0x00FF) + amt;
+      const B = (num & 0x0000FF) + amt;
+      return "#" + (0x1000000 + (R<255?R<1?0:R:255)*0x10000 +
+        (G<255?G<1?0:G:255)*0x100 +
+        (B<255?B<1?0:B:255))
+        .toString(16).slice(1);
+    }
+
+    function createRoadLines() {
+      for (let i = 0; i < 8; i++) {
+        const line = document.createElement('div');
+        line.className = 'road-line';
+        line.style.top = `${i * 120}px`;
+        line.style.animationDelay = `${i * 0.15}s`;
+        road.appendChild(line);
+      }
+    }
+
+    function updateSpeed() {
+      if (gameState.score - gameState.lastSpeedIncreaseScore >= 50) {
+        gameState.speedMultiplier += 0.2;
+        gameState.currentSpeed = gameState.baseSpeed / gameState.speedMultiplier;
+        gameState.lastSpeedIncreaseScore = gameState.score;
+        speedValue.textContent = gameState.speedMultiplier.toFixed(1) + 'x';
+        
+        const lines = document.querySelectorAll('.road-line');
+        lines.forEach(line => {
+          line.style.animationDuration = (1.2 / gameState.speedMultiplier) + 's';
+        });
+        
+        createSpeedLines();
+      }
+    }
+
+    function moveCar(direction) {
+      if (!gameState.isGameRunning) return;
+      
+      if (direction === 'left' && gameState.carPosition > 30) {
+        gameState.carPosition = 30;
+      } else if (direction === 'right' && gameState.carPosition < 70) {
+        gameState.carPosition = 70;
+      } else if (direction === 'center') {
+        gameState.carPosition = 50;
+      }
+      car.style.left = `${gameState.carPosition}%`;
+    }
+
+    function createCoin() {
+      const coin = document.createElement('div');
+      coin.className = 'coin';
+      coin.innerHTML = `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="coinGradient${Date.now()}">
+              <stop offset="0%" style="stop-color:#ffd700;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#ffed4e;stop-opacity:1" />
+            </radialGradient>
+          </defs>
+          <circle cx="50" cy="50" r="45" fill="url(#coinGradient${Date.now()})" stroke="#DAA520" stroke-width="3"/>
+          <circle cx="50" cy="50" r="35" fill="none" stroke="#DAA520" stroke-width="2"/>
+          <text x="50" y="65" font-size="40" font-weight="bold" fill="#DAA520" text-anchor="middle">$</text>
+        </svg>
+      `;
+      const positions = [30, 50, 70];
+      const randomPos = positions[Math.floor(Math.random() * positions.length)];
+      coin.style.left = `${randomPos}%`;
+      coin.style.transform = 'translateX(-50%)';
+      coin.style.top = '-50px';
+      coin.style.animation = `coinMove ${gameState.currentSpeed}ms linear`;
+      road.appendChild(coin);
+      gameState.coins.push({ element: coin, position: randomPos });
+      
+      setTimeout(() => {
+        if (coin.parentNode) {
+          coin.remove();
+          gameState.coins = gameState.coins.filter(c => c.element !== coin);
+        }
+      }, gameState.currentSpeed);
+    }
+
+    function createObstacle() {
+      const obstacle = document.createElement('div');
+      obstacle.className = 'obstacle';
+      obstacle.innerHTML = `
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="obstacleGradient${Date.now()}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" style="stop-color:#ff4757;stop-opacity:1" />
+              <stop offset="100%" style="stop-color:#ff6348;stop-opacity:1" />
+            </linearGradient>
+          </defs>
+          <polygon points="50,10 90,90 10,90" fill="url(#obstacleGradient${Date.now()})" stroke="#fff" stroke-width="3"/>
+          <polygon points="50,25 75,75 25,75" fill="#ff6348"/>
+          <text x="50" y="70" font-size="35" font-weight="bold" fill="#fff" text-anchor="middle">!</text>
+        </svg>
+      `;
+      const positions = [30, 50, 70];
+      const randomPos = positions[Math.floor(Math.random() * positions.length)];
+      obstacle.style.left = `${randomPos}%`;
+      obstacle.style.transform = 'translateX(-50%)';
+      obstacle.style.top = '-60px';
+      obstacle.style.animation = `obstacleMove ${gameState.currentSpeed}ms linear`;
+      road.appendChild(obstacle);
+      gameState.obstacles.push({ element: obstacle, position: randomPos });
+      
+      setTimeout(() => {
+        if (obstacle.parentNode) {
+          obstacle.remove();
+          gameState.obstacles = gameState.obstacles.filter(o => o.element !== obstacle);
+        }
+      }, gameState.currentSpeed);
+    }
+
+    function checkCollisions() {
+      const carRect = car.getBoundingClientRect();
+      
+      gameState.coins.forEach((coin, index) => {
+        const coinRect = coin.element.getBoundingClientRect();
+        if (isColliding(carRect, coinRect) && Math.abs(coin.position - gameState.carPosition) < 15) {
+          gameState.score += 1;
+          scoreValue.textContent = gameState.score;
+          updateSpeed();
+          coin.element.style.animation = 'none';
+          coin.element.style.transform = 'scale(0)';
+          coin.element.style.transition = 'transform 0.2s';
+          setTimeout(() => {
+            coin.element.remove();
+          }, 200);
+          gameState.coins.splice(index, 1);
+        }
+      });
+      
+      gameState.obstacles.forEach(obstacle => {
+        const obstacleRect = obstacle.element.getBoundingClientRect();
+        if (Math.abs(obstacle.position - gameState.carPosition) < 10 && isCollidingPrecise(carRect, obstacleRect)) {
+          triggerCrashEffect(obstacle.element);
+          endGame();
+        }
+      });
+    }
+
+    function isColliding(rect1, rect2) {
+      return !(rect1.right < rect2.left || 
+               rect1.left > rect2.right || 
+               rect1.bottom < rect2.top || 
+               rect1.top > rect2.bottom);
+    }
+    
+    function isCollidingPrecise(carRect, obstacleRect) {
+      const horizontalOverlap = Math.min(carRect.right, obstacleRect.right) - Math.max(carRect.left, obstacleRect.left);
+      const verticalOverlap = Math.min(carRect.bottom, obstacleRect.bottom) - Math.max(carRect.top, obstacleRect.top);
+      
+      const minHorizontalOverlap = Math.min(carRect.width, obstacleRect.width) * 0.3;
+      const minVerticalOverlap = Math.min(carRect.height, obstacleRect.height) * 0.3;
+      
+      return horizontalOverlap > minHorizontalOverlap && verticalOverlap > minVerticalOverlap;
+    }
+
+    let smokeInterval;
+    
+    function gameLoop() {
+      if (!gameState.isGameRunning) return;
+      
+      const currentTime = Date.now();
+      const coinInterval = 800 / gameState.speedMultiplier;
+      const obstacleInterval = 1400 / gameState.speedMultiplier;
+      
+      if (currentTime - gameState.lastCoinTime > coinInterval) {
+        createCoin();
+        gameState.lastCoinTime = currentTime;
+      }
+      
+      if (currentTime - gameState.lastObstacleTime > obstacleInterval) {
+        createObstacle();
+        gameState.lastObstacleTime = currentTime;
+      }
+      
+      if (currentTime - gameState.lastWeatherChange > gameState.weatherChangeInterval) {
+        changeWeather();
+        gameState.lastWeatherChange = currentTime;
+      }
+      
+      checkCollisions();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function startGame() {
+      gameState.score = 0;
+      gameState.carPosition = 50;
+      gameState.isGameRunning = true;
+      gameState.coins = [];
+      gameState.obstacles = [];
+      gameState.currentSpeed = gameState.baseSpeed;
+      gameState.speedMultiplier = 1;
+      gameState.lastSpeedIncreaseScore = 0;
+      gameState.lastCoinTime = Date.now();
+      gameState.lastObstacleTime = Date.now();
+      gameState.lastWeatherChange = Date.now();
+      
+      scoreValue.textContent = '0';
+      speedValue.textContent = '1.0x';
+      car.style.left = '50%';
+      
+      const lines = document.querySelectorAll('.road-line');
+      lines.forEach(line => {
+        line.style.animationDuration = '1.2s';
+      });
+      
+      document.querySelectorAll('.coin, .obstacle').forEach(el => el.remove());
+      
+      startScreen.classList.add('hidden');
+      gameOverScreen.classList.add('hidden');
+      
+      smokeInterval = setInterval(createCarSmoke, 200);
+      
+      currentLane = 1;
+      gameLoop();
+    }
+
+    function endGame() {
+      gameState.isGameRunning = false;
+      finalScoreValue.textContent = gameState.score;
+      gameOverScreen.classList.remove('hidden');
+      
+      if (smokeInterval) {
+        clearInterval(smokeInterval);
+      }
+      speedLines.innerHTML = '';
+      
+      playerStats.gamesPlayed++;
+      playerStats.totalCoins += gameState.score;
+      walletStats.pointsBalance += gameState.score;
+      
+      if (gameState.score > playerStats.highScore) {
+        playerStats.highScore = gameState.score;
+      }
+      if (gameState.speedMultiplier > playerStats.maxSpeed) {
+        playerStats.maxSpeed = gameState.speedMultiplier;
+      }
+      
+      if (typeof taskStats.tasks.games === 'number') {
+        taskStats.tasks.games++;
+      }
+      
+      updateProfileStats();
+      updateWalletUI();
+      checkAutoCompleteTasks();
+    }
+    
+    function updateProfileStats() {
+      document.getElementById('highScoreStat').textContent = playerStats.highScore;
+      document.getElementById('gamesPlayedStat').textContent = playerStats.gamesPlayed;
+      document.getElementById('totalCoinsStat').textContent = playerStats.totalCoins;
+      const avgScore = playerStats.gamesPlayed > 0 ? Math.round(playerStats.highScore / playerStats.gamesPlayed * 100) / 100 : 0;
+      document.getElementById('avgScoreStat').textContent = avgScore;
+      document.getElementById('maxSpeedStat').textContent = playerStats.maxSpeed.toFixed(1) + 'x';
+      
+      let level = 'مبتدئ';
+      let achievement = 'أول خطوة';
+      if (playerStats.highScore >= 500) {
+        level = 'أسطوري';
+        achievement = 'بطل السباق';
+      } else if (playerStats.highScore >= 300) {
+        level = 'خبير';
+        achievement = 'سائق ماهر';
+      } else if (playerStats.highScore >= 150) {
+        level = 'متقدم';
+        achievement = 'سائق متمرس';
+      } else if (playerStats.highScore >= 50) {
+        level = 'متوسط';
+        achievement = 'سائق صاعد';
+      }
+      document.getElementById('playerLevel').textContent = level;
+      document.getElementById('playerAchievement').textContent = achievement;
+    }
+    
+    function updateWalletUI() {
+      document.getElementById('walletPoints').textContent = walletStats.pointsBalance;
+      document.getElementById('walletUSDT').textContent = walletStats.usdtBalance.toFixed(2);
+      
+      const availableBalanceElement = document.getElementById('availableBalance');
+      if (availableBalanceElement) {
+        availableBalanceElement.textContent = walletStats.usdtBalance.toFixed(2) + ' USDT';
+      }
+      
+      const transactionsList = document.getElementById('transactionsList');
+      if (walletStats.transactions.length === 0) {
+        transactionsList.innerHTML = `
+          <div class="empty-transactions">
+            <div class="empty-icon">📭</div>
+            <div class="empty-text">لا توجد تحويلات بعد</div>
+          </div>
+        `;
+      } else {
+        transactionsList.innerHTML = '';
+        walletStats.transactions.slice().reverse().forEach(transaction => {
+          const transactionItem = document.createElement('div');
+          transactionItem.className = 'transaction-item';
+          transactionItem.innerHTML = `
+            <div class="transaction-info">
+              <div class="transaction-date">${transaction.date}</div>
+              <div class="transaction-amount">- ${transaction.points} نقطة</div>
+            </div>
+            <div class="transaction-usdt">+${transaction.usdt.toFixed(2)} USDT</div>
+          `;
+          transactionsList.appendChild(transactionItem);
+        });
+      }
+      
+      const withdrawalsList = document.getElementById('withdrawalsList');
+      if (walletStats.withdrawals.length === 0) {
+        withdrawalsList.innerHTML = `
+          <div class="empty-transactions">
+            <div class="empty-icon">📭</div>
+            <div class="empty-text">لا توجد طلبات سحب</div>
+          </div>
+        `;
+      } else {
+        withdrawalsList.innerHTML = '';
+        walletStats.withdrawals.slice().reverse().forEach(withdrawal => {
+          const withdrawalItem = document.createElement('div');
+          withdrawalItem.className = 'transaction-item';
+          const statusColor = withdrawal.status === 'قيد المعالجة' ? '#f39c12' : '#2ecc71';
+          const statusIcon = withdrawal.status === 'قيد المعالجة' ? '⏳' : '✅';
+          withdrawalItem.style.borderRightColor = statusColor;
+          withdrawalItem.innerHTML = `
+            <div class="transaction-info">
+              <div class="transaction-date">${withdrawal.date}</div>
+              <div class="transaction-amount">${withdrawal.payeerAccount}</div>
+              <div style="font-size: 11px; color: ${statusColor}; font-weight: 700; margin-top: 3px;">${statusIcon} ${withdrawal.status}</div>
+            </div>
+            <div class="transaction-usdt">${withdrawal.amount.toFixed(2)} USDT</div>
+          `;
+          withdrawalsList.appendChild(withdrawalItem);
+        });
+      }
+    }
+    
+    let lastUpdateId = 0;
+    const activeChecks = new Map();
+    let globalCheckInterval = null;
+    
+    async function startGlobalMonitoring() {
+      if (globalCheckInterval) {
+        return;
+      }
+      
+      console.log('🚀 بدء نظام المراقبة العام');
+      
+      globalCheckInterval = setInterval(async () => {
+        if (activeChecks.size === 0) {
+          return;
+        }
+        
+        try {
+          const url = lastUpdateId > 0 
+            ? `https://api.telegram.org/bot7585540236:AAFvy3GtF3J_481TySoNyygL2dKSggibSQM/getUpdates?offset=${lastUpdateId + 1}&limit=100`
+            : `https://api.telegram.org/bot7585540236:AAFvy3GtF3J_481TySoNyygL2dKSggibSQM/getUpdates?limit=100`;
+          
+          const response = await fetch(url);
+          const data = await response.json();
+          
+          if (data.ok && data.result.length > 0) {
+            console.log(`📨 استقبال ${data.result.length} تحديث جديد`);
+            
+            for (const update of data.result) {
+              if (update.update_id > lastUpdateId) {
+                lastUpdateId = update.update_id;
+              }
+              
+              if (update.message && 
+                  update.message.chat.id.toString() === '7233475535' &&
+                  update.message.reply_to_message) {
+                
+                const messageText = (update.message.text || '').trim();
+                const repliedToMessageId = update.message.reply_to_message.message_id;
+                
+                console.log(`💬 رد جديد على الرسالة ${repliedToMessageId}: "${messageText}"`);
+                
+                if (messageText === 'تم') {
+                  for (const [withdrawalId, data] of activeChecks.entries()) {
+                    if (data.messageId === repliedToMessageId) {
+                      const withdrawal = walletStats.withdrawals.find(w => w.id === withdrawalId);
+                      if (withdrawal && withdrawal.status === 'قيد المعالجة') {
+                        withdrawal.status = 'تم التنفيذ';
+                        console.log('✅ تم تحديث حالة الطلب:', withdrawalId);
+                        updateWalletUI();
+                        
+                        await sendConfirmationToTelegram(withdrawalId, withdrawal);
+                        
+                        if (!document.getElementById('walletSection').classList.contains('hidden')) {
+                          showConversionMessage('تم تنفيذ طلب السحب! ✅', 'success');
+                        }
+                        
+                        activeChecks.delete(withdrawalId);
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        } catch (error) {
+          console.error('❌ خطأ في نظام المراقبة:', error);
+        }
+      }, 3000);
+    }
+    
+    async function sendConfirmationToTelegram(withdrawalId, withdrawal) {
+      try {
+        const confirmMessage = `✅ تم تنفيذ الطلب بنجاح!\n\n🆔 رقم الطلب: ${withdrawalId}\n💰 المبلغ: ${withdrawal.amount.toFixed(2)} USDT\n💳 حساب Payeer: ${withdrawal.payeerAccount}\n\n✔️ الحالة: مكتمل`;
+        
+        await fetch(`https://api.telegram.org/bot7585540236:AAFvy3GtF3J_481TySoNyygL2dKSggibSQM/sendMessage`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            chat_id: '7233475535',
+            text: confirmMessage
+          })
+        });
+        
+        console.log('📤 تم إرسال رسالة التأكيد');
+      } catch (error) {
+        console.error('❌ خطأ في إرسال رسالة التأكيد:', error);
+      }
+    }
+    
+    function checkWithdrawalStatus(withdrawalId, messageId) {
+      console.log('➕ إضافة طلب للمراقبة:', withdrawalId, 'رسالة:', messageId);
+      
+      activeChecks.set(withdrawalId, {
+        messageId: messageId,
+        startTime: Date.now()
+      });
+      
+      startGlobalMonitoring();
+      
+      setTimeout(() => {
+        if (activeChecks.has(withdrawalId)) {
+          const withdrawal = walletStats.withdrawals.find(w => w.id === withdrawalId);
+          if (withdrawal && withdrawal.status === 'قيد المعالجة') {
+            console.log('⏰ انتهت مدة المراقبة للطلب:', withdrawalId);
+          }
+          activeChecks.delete(withdrawalId);
+        }
+      }, 600000);
+    }
+    
+    function setupWalletConversion() {
+      const pointsInput = document.getElementById('pointsInput');
+      const conversionResult = document.getElementById('conversionResult');
+      const convertButton = document.getElementById('convertButton');
+      const withdrawButton = document.getElementById('withdrawButton');
+      const withdrawAmount = document.getElementById('withdrawAmount');
+      const payeerAccount = document.getElementById('payeerAccount');
+      
+      pointsInput.addEventListener('input', () => {
+        const points = parseInt(pointsInput.value) || 0;
+        const usdt = points / 10;
+        conversionResult.textContent = `= ${usdt.toFixed(2)} USDT`;
+        
+        if (points >= 10 && points <= walletStats.pointsBalance) {
+          convertButton.disabled = false;
+        } else {
+          convertButton.disabled = true;
+        }
+      });
+      
+      convertButton.addEventListener('click', () => {
+        const points = parseInt(pointsInput.value) || 0;
+        
+        if (points < 10) {
+          showConversionMessage('الحد الأدنى للتحويل 10 نقاط! ⚠️', 'error');
+          return;
+        }
+        
+        if (points > walletStats.pointsBalance) {
+          showConversionMessage('رصيد النقاط غير كافي! ⚠️', 'error');
+          return;
+        }
+        
+        const usdt = points / 10;
+        walletStats.pointsBalance -= points;
+        walletStats.usdtBalance += usdt;
+        
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('ar-EG', { 
+          year: 'numeric', 
+          month: 'long', 
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+        
+        walletStats.transactions.push({
+          date: dateStr,
+          points: points,
+          usdt: usdt
+        });
+        
+        pointsInput.value = '';
+        conversionResult.textContent = '= 0.00 USDT';
+        convertButton.disabled = true;
+        
+        updateWalletUI();
+        showConversionMessage(`تم التحويل بنجاح! ✅`, 'success');
+      });
+      
+      withdrawButton.addEventListener('click', async () => {
+        const amount = parseFloat(withdrawAmount.value) || 0;
+        const payeer = payeerAccount.value.trim();
+        
+        if (amount < 1) {
+          showConversionMessage('الحد الأدنى للسحب 1 USDT! ⚠️', 'error');
+          return;
+        }
+        
+        if (amount > walletStats.usdtBalance) {
+          showConversionMessage('رصيد USDT غير كافي! ⚠️', 'error');
+          return;
+        }
+        
+        if (!payeer || payeer.length < 5) {
+          showConversionMessage('الرجاء إدخال حساب Payeer صحيح! ⚠️', 'error');
+          return;
+        }
+        
+        withdrawButton.disabled = true;
+        withdrawButton.innerHTML = '<span>⏳ جاري الإرسال...</span>';
+        
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('ar-EG', { 
+          year: 'numeric', 
+          month: 'long', 
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        });
+        
+        const withdrawalId = `WD${Date.now()}`;
+        const message = `🆕 طلب سحب جديد!\n\n🆔 رقم الطلب: ${withdrawalId}\n👤 اللاعب: ${playerStats.playerName}\n💰 المبلغ: ${amount.toFixed(2)} USDT\n💳 حساب Payeer: ${payeer}\n📅 التاريخ: ${dateStr}\n\n⚡ للموافقة، قم بالرد على هذه الرسالة بكلمة: تم`;
+        
+        try {
+          const telegramResponse = await fetch(`https://api.telegram.org/bot7585540236:AAFvy3GtF3J_481TySoNyygL2dKSggibSQM/sendMessage`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              chat_id: '7233475535',
+              text: message
+            })
+          });
+          
+          if (!telegramResponse.ok) {
+            throw new Error('Telegram API error');
+          }
+          
+          const responseData = await telegramResponse.json();
+          const messageId = responseData.result.message_id;
+          
+          walletStats.usdtBalance -= amount;
+          
+          walletStats.withdrawals.push({
+            id: withdrawalId,
+            date: dateStr,
+            amount: amount,
+            payeerAccount: payeer,
+            status: 'قيد المعالجة',
+            messageId: messageId
+          });
+          
+          withdrawAmount.value = '';
+          payeerAccount.value = '';
+          
+          updateWalletUI();
+          showConversionMessage('تم إرسال طلب السحب بنجاح! 🎉', 'success');
+          
+          checkWithdrawalStatus(withdrawalId, messageId);
+          
+        } catch (error) {
+          showConversionMessage('حدث خطأ، حاول مرة أخرى! ❌', 'error');
+          console.error('Error sending to Telegram:', error);
+        } finally {
+          withdrawButton.disabled = false;
+          withdrawButton.innerHTML = '<span>💸 طلب سحب</span>';
+        }
+      });
+    }
+    
+    function showConversionMessage(text, type) {
+      const message = document.createElement('div');
+      const bgColor = type === 'success' ? 
+        'linear-gradient(135deg, #4caf50 0%, #66bb6a 100%)' : 
+        'linear-gradient(135deg, #f44336 0%, #e57373 100%)';
+      
+      message.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: ${bgColor};
+        color: white;
+        padding: 30px 50px;
+        border-radius: 20px;
+        font-size: 24px;
+        font-weight: bold;
+        z-index: 300;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        animation: messageAnim 2s ease forwards;
+      `;
+      message.textContent = text;
+      document.body.appendChild(message);
+      
+      const style = document.createElement('style');
+      style.textContent = `
+        @keyframes messageAnim {
+          0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+          20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+          80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+          100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+        }
+      `;
+      document.head.appendChild(style);
+      
+      setTimeout(() => {
+        message.remove();
+        style.remove();
+      }, 2000);
+    }
+    
+    function showGameView() {
+      profileSection.classList.add('hidden');
+      tasksSection.classList.add('hidden');
+      walletSection.classList.add('hidden');
+      gameOverScreen.classList.add('hidden');
+      startScreen.classList.remove('hidden');
+      navGame.classList.add('active');
+      navTasks.classList.remove('active');
+      navWallet.classList.remove('active');
+      navProfile.classList.remove('active');
+    }
+    
+    function showTasksView() {
+      profileSection.classList.add('hidden');
+      tasksSection.classList.remove('hidden');
+      walletSection.classList.add('hidden');
+      startScreen.classList.add('hidden');
+      gameOverScreen.classList.add('hidden');
+      navTasks.classList.add('active');
+      navGame.classList.remove('active');
+      navWallet.classList.remove('active');
+      navProfile.classList.remove('active');
+      updateTasksUI();
+    }
+    
+    function showWalletView() {
+      profileSection.classList.add('hidden');
+      tasksSection.classList.add('hidden');
+      walletSection.classList.remove('hidden');
+      startScreen.classList.add('hidden');
+      gameOverScreen.classList.add('hidden');
+      navWallet.classList.add('active');
+      navGame.classList.remove('active');
+      navTasks.classList.remove('active');
+      navProfile.classList.remove('active');
+      updateWalletUI();
+    }
+    
+    function showProfileView() {
+      profileSection.classList.remove('hidden');
+      tasksSection.classList.add('hidden');
+      walletSection.classList.add('hidden');
+      startScreen.classList.add('hidden');
+      gameOverScreen.classList.add('hidden');
+      navProfile.classList.add('active');
+      navGame.classList.remove('active');
+      navTasks.classList.remove('active');
+      navWallet.classList.remove('active');
+      updateProfileStats();
+      document.getElementById('profileName').textContent = playerStats.playerName;
+    }
+    
+    function setupNameEditor() {
+      const editNameBtn = document.getElementById('editNameBtn');
+      const saveNameBtn = document.getElementById('saveNameBtn');
+      const cancelNameBtn = document.getElementById('cancelNameBtn');
+      const nameEditBox = document.getElementById('nameEditBox');
+      const nameInput = document.getElementById('nameInput');
+      const profileName = document.getElementById('profileName');
+      
+      editNameBtn.addEventListener('click', () => {
+        nameEditBox.style.display = 'block';
+        nameInput.value = playerStats.playerName;
+        nameInput.focus();
+      });
+      
+      saveNameBtn.addEventListener('click', () => {
+        const newName = nameInput.value.trim();
+        if (newName && newName.length > 0) {
+          playerStats.playerName = newName;
+          profileName.textContent = newName;
+          nameEditBox.style.display = 'none';
+        }
+      });
+      
+      cancelNameBtn.addEventListener('click', () => {
+        nameEditBox.style.display = 'none';
+      });
+      
+      nameInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          saveNameBtn.click();
+        }
+      });
+    }
+    
+    function completeTask(taskId, points) {
+      if (taskStats.tasks[taskId] === false) {
+        taskStats.tasks[taskId] = true;
+        taskStats.completedTasks++;
+        taskStats.totalTaskPoints += points;
+        playerStats.totalCoins += points;
+        walletStats.pointsBalance += points;
+        
+        const taskCard = document.querySelector(`[data-task="${taskId}"]`);
+        const taskButton = taskCard.querySelector('.task-button');
+        
+        taskCard.classList.add('completed');
+        taskButton.textContent = '✓ مكتمل';
+        taskButton.classList.add('completed');
+        taskButton.disabled = true;
+        
+        updateTasksUI();
+        updateProfileStats();
+        updateWalletUI();
+        
+        showTaskCompletionMessage(points);
+      }
+    }
+    
+    function showTaskCompletionMessage(points) {
+      const message = document.createElement('div');
+      message.style.cssText = `
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background: linear-gradient(135deg, #4caf50 0%, #66bb6a 100%);
+        color: white;
+        padding: 30px 50px;
+        border-radius: 20px;
+        font-size: 24px;
+        font-weight: bold;
+        z-index: 300;
+        box-shadow: 0 10px 40px rgba(76,175,80,0.5);
+        animation: taskComplete 2s ease forwards;
+      `;
+      message.textContent = `+${points} نقطة! 🎉`;
+      document.body.appendChild(message);
+      
+      const style = document.createElement('style');
+      style.textContent = `
+        @keyframes taskComplete {
+          0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+          20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+          80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+          100% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+        }
+      `;
+      document.head.appendChild(style);
+      
+      setTimeout(() => {
+        message.remove();
+        style.remove();
+      }, 2000);
+    }
+    
+    function updateTasksUI() {
+      document.getElementById('completedTasks').textContent = taskStats.completedTasks;
+      document.getElementById('totalTaskPoints').textContent = taskStats.totalTaskPoints;
+      
+      const gamesTaskCard = document.querySelector('[data-task="games"]');
+      const gamesButton = gamesTaskCard.querySelector('.task-button');
+      if (taskStats.tasks.games >= 5 && !taskStats.tasks['games-completed']) {
+        gamesButton.disabled = false;
+        gamesButton.textContent = 'احصل';
+      } else if (taskStats.tasks.games < 5) {
+        gamesButton.textContent = `${taskStats.tasks.games}/5`;
+      }
+      
+      const highscoreTaskCard = document.querySelector('[data-task="highscore"]');
+      const highscoreButton = highscoreTaskCard.querySelector('.task-button');
+      if (playerStats.highScore >= 200 && !taskStats.tasks.highscore) {
+        highscoreButton.disabled = false;
+        highscoreButton.textContent = 'احصل';
+      }
+    }
+    
+    function checkAutoCompleteTasks() {
+      if (playerStats.highScore >= 200 && !taskStats.tasks.highscore) {
+        const highscoreButton = document.querySelector('[data-task="highscore"] .task-button');
+        if (highscoreButton) {
+          highscoreButton.disabled = false;
+          highscoreButton.textContent = 'احصل';
+        }
+      }
+      
+      if (taskStats.tasks.games >= 5 && !taskStats.tasks['games-completed']) {
+        const gamesButton = document.querySelector('[data-task="games"] .task-button');
+        if (gamesButton) {
+          gamesButton.disabled = false;
+          gamesButton.textContent = 'احصل';
+        }
+      }
+    }
+    
+    function setupTaskButtons() {
+      document.querySelectorAll('.task-button').forEach(button => {
+        button.addEventListener('click', function() {
+          const taskCard = this.closest('.task-card');
+          const taskId = taskCard.getAttribute('data-task');
+          
+          if (taskId === 'watch-ad') {
+            completeTask(taskId, 50);
+          } else if (taskId === 'subscribe') {
+            completeTask(taskId, 100);
+          } else if (taskId === 'daily') {
+            completeTask(taskId, 30);
+          } else if (taskId === 'share') {
+            completeTask(taskId, 75);
+          } else if (taskId === 'highscore') {
+            if (playerStats.highScore >= 200) {
+              completeTask(taskId, 150);
+            }
+          } else if (taskId === 'games') {
+            if (taskStats.tasks.games >= 5) {
+              taskStats.tasks['games-completed'] = true;
+              completeTask('games-completed', 80);
+              this.textContent = '✓ مكتمل';
+              this.classList.add('completed');
+              this.disabled = true;
+            }
+          }
+        });
+      });
+    }
+
+    let currentLane = 1;
+    
+    document.addEventListener('keydown', (e) => {
+      if (!gameState.isGameRunning) return;
+      if (e.key === 'ArrowLeft') {
+        if (currentLane > 0) {
+          currentLane--;
+          const positions = [30, 50, 70];
+          gameState.carPosition = positions[currentLane];
+          car.style.left = `${gameState.carPosition}%`;
+        }
+      }
+      if (e.key === 'ArrowRight') {
+        if (currentLane < 2) {
+          currentLane++;
+          const positions = [30, 50, 70];
+          gameState.carPosition = positions[currentLane];
+          car.style.left = `${gameState.carPosition}%`;
+        }
+      }
+    });
+
+    let touchStartX = 0;
+    let touchStartTime = 0;
+    
+    document.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+      touchStartTime = Date.now();
+    });
+
+    document.addEventListener('touchend', (e) => {
+      if (!gameState.isGameRunning) return;
+      
+      const touchEndX = e.changedTouches[0].clientX;
+      const touchEndTime = Date.now();
+      const timeDiff = touchEndTime - touchStartTime;
+      const distance = touchEndX - touchStartX;
+      
+      if (timeDiff < 300) {
+        const positions = [30, 50, 70];
+        const screenWidth = window.innerWidth;
+        const tapPosition = touchEndX / screenWidth;
+        
+        if (tapPosition < 0.33) {
+          if (currentLane > 0) {
+            currentLane--;
+            gameState.carPosition = positions[currentLane];
+            car.style.left = `${gameState.carPosition}%`;
+          }
+        } else if (tapPosition > 0.67) {
+          if (currentLane < 2) {
+            currentLane++;
+            gameState.carPosition = positions[currentLane];
+            car.style.left = `${gameState.carPosition}%`;
+          }
+        }
+      } else if (Math.abs(distance) > 30) {
+        const positions = [30, 50, 70];
+        if (distance < 0 && currentLane > 0) {
+          currentLane--;
+          gameState.carPosition = positions[currentLane];
+          car.style.left = `${gameState.carPosition}%`;
+        } else if (distance > 0 && currentLane < 2) {
+          currentLane++;
+          gameState.carPosition = positions[currentLane];
+          car.style.left = `${gameState.carPosition}%`;
+        }
+      }
+    });
+
+    startButton.addEventListener('click', startGame);
+    restartButton.addEventListener('click', startGame);
+    
+    navGame.addEventListener('click', showGameView);
+    navTasks.addEventListener('click', showTasksView);
+    navWallet.addEventListener('click', showWalletView);
+    navProfile.addEventListener('click', showProfileView);
+    
+    setupTaskButtons();
+    setupNameEditor();
+    setupWalletConversion();
+
+    async function onConfigChange(config) {
+      applyStyles(config);
+    }
+
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange,
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            {
+              get: () => config.background_gradient_start || defaultConfig.background_gradient_start,
+              set: (value) => {
+                config.background_gradient_start = value;
+                window.elementSdk.setConfig({ background_gradient_start: value });
+              }
+            },
+            {
+              get: () => config.road_color || defaultConfig.road_color,
+              set: (value) => {
+                config.road_color = value;
+                window.elementSdk.setConfig({ road_color: value });
+              }
+            },
+            {
+              get: () => config.accent_color || defaultConfig.accent_color,
+              set: (value) => {
+                config.accent_color = value;
+                window.elementSdk.setConfig({ accent_color: value });
+              }
+            },
+            {
+              get: () => config.text_color || defaultConfig.text_color,
+              set: (value) => {
+                config.text_color = value;
+                window.elementSdk.setConfig({ text_color: value });
+              }
+            }
+          ],
+          borderables: [],
+          fontEditable: {
+            get: () => config.font_family || defaultConfig.font_family,
+            set: (value) => {
+              config.font_family = value;
+              window.elementSdk.setConfig({ font_family: value });
+            }
+          },
+          fontSizeable: {
+            get: () => config.font_size || defaultConfig.font_size,
+            set: (value) => {
+              config.font_size = value;
+              window.elementSdk.setConfig({ font_size: value });
+            }
+          }
+        }),
+        mapToEditPanelValues: (config) => new Map([
+          ['game_title', config.game_title || defaultConfig.game_title],
+          ['subtitle_text', config.subtitle_text || defaultConfig.subtitle_text],
+          ['start_button_text', config.start_button_text || defaultConfig.start_button_text],
+          ['restart_button_text', config.restart_button_text || defaultConfig.restart_button_text],
+          ['game_over_text', config.game_over_text || defaultConfig.game_over_text]
+        ])
+      });
+    }
+
+    createStars();
+    createRoadLines();
+    updateWeather(gameState.currentWeather);
+    applyStyles(defaultConfig);
+    updateWalletUI();
+  </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9a93dece6661053b',t:'MTc2NDk0MTEzNS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
